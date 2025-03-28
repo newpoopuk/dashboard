@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Dashboard - Back Office & Inventory</title>
+    <style>
+        /* --- CSS Variables for Theming --- */
+        :root {
+            --primary-color: #d9534f; /* Restaurant Red */
+            --primary-color-hover: #c9302c;
+            --secondary-color: #f0ad4e; /* Amber/Orange */
+            --sidebar-bg: #2c3e50; /* Dark Blue/Grey */
+            --sidebar-text: #ecf0f1;
+            --sidebar-active-bg: var(--primary-color);
+            --main-bg: #f4f6f9; /* Light Grey Background */
+            --card-bg: #ffffff;
+            --text-color: #34495e;
+            --heading-color: #2c3e50;
+            --border-color: #e1e4e8;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --success-color: #5cb85c;
+            --warning-color: #f0ad4e;
+            --danger-color: #d9534f;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --border-radius: 6px;
+            --sidebar-width: 240px;
+            --sidebar-width-collapsed: 70px;
+            --header-height: 60px;
+        }
+
+        /* --- Basic Reset & Body --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden; /* Prevent body scroll, handle scrolling in content */
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--main-bg);
+            color: var(--text-color);
+            font-size: 14px;
+            line-height: 1.5;
+            display: flex;
+        }
+
+        a {
+            text-decoration: none;
+            color: var(--primary-color);
+        }
+        a:hover {
+            color: var(--primary-color-hover);
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--heading-color);
+            margin-bottom: 0.8em;
+            font-weight: 600;
+        }
+
+        /* --- Dashboard Layout --- */
+        .dashboard-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: fixed; /* Fixed sidebar */
+            left: 0;
+            top: 0;
+            transition: width 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto; /* Allow scrolling if content overflows */
+            overflow-x: hidden; /* Hide horizontal overflow */
+        }
+
+        .sidebar-header {
+            padding: 18px 15px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            white-space: nowrap;
+        }
+
+        .sidebar-header h1 {
+            color: var(--sidebar-text);
+            font-size: 1.4em;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-nav {
+            flex-grow: 1;
+            padding-top: 20px;
+        }
+
+        .sidebar-nav ul {
+            list-style: none;
+        }
+
+        .sidebar-nav li a {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: var(--sidebar-text);
+            transition: background-color 0.2s ease, color 0.2s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+         /* Basic Icon Placeholder Style */
+        .sidebar-nav li a .icon {
+            display: inline-block;
+            width: 20px; /* Fixed width for alignment */
+            margin-right: 15px;
+            text-align: center;
+            font-size: 1.1em; /* Adjust as needed */
+        }
+
+
+        .sidebar-nav li a:hover,
+        .sidebar-nav li a.active {
+            background-color: var(--sidebar-active-bg);
+            color: #fff;
+            border-radius: 0 var(--border-radius) var(--border-radius) 0; /* Rounded right corners */
+            margin-right: 5px; /* Prevent background touching edge */
+        }
+         .sidebar-nav li a.active {
+            font-weight: 600;
+        }
+
+         .sidebar-nav li a span {
+             opacity: 1;
+             transition: opacity 0.2s ease;
+         }
+
+        /* Collapsed Sidebar Styles (Optional - basic version) */
+        /* Add a class 'collapsed' to .sidebar dynamically with JS for full effect */
+        /*
+        body.sidebar-collapsed .sidebar {
+            width: var(--sidebar-width-collapsed);
+        }
+        body.sidebar-collapsed .sidebar-header h1 {
+             opacity: 0; font-size: 0;
+        }
+         body.sidebar-collapsed .sidebar-nav li a span {
+             opacity: 0; width: 0; overflow: hidden; margin-left: -10px;
+         }
+         body.sidebar-collapsed .sidebar-nav li a .icon {
+            margin-right: 0;
+         }
+        body.sidebar-collapsed .main-content {
+            margin-left: var(--sidebar-width-collapsed);
+        }
+        */
+
+        /* --- Main Content Area --- */
+        .main-content {
+            flex-grow: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            margin-left: var(--sidebar-width); /* Match sidebar width */
+            transition: margin-left 0.3s ease;
+        }
+
+        .main-header {
+            height: var(--header-height);
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 25px;
+            flex-shrink: 0; /* Prevent header from shrinking */
+        }
+
+        .header-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: var(--heading-color);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-profile span {
+            margin-right: 10px;
+            font-weight: 500;
+        }
+
+        .user-profile .avatar {
+            width: 35px;
+            height: 35px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+
+        .content-area {
+            flex-grow: 1;
+            padding: 25px;
+            overflow-y: auto; /* Enable scrolling for content */
+        }
+
+        /* --- Dashboard Widgets/Cards --- */
+        .dashboard-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: 0 2px 5px var(--shadow-color);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+             display: flex;
+             justify-content: space-between;
+             align-items: center;
+             margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 0.95em;
+            font-weight: 600;
+            color: var(--text-color);
+            margin: 0;
+        }
+
+         .card-icon {
+             font-size: 1.8em;
+             padding: 8px;
+             border-radius: 50%;
+             color: #fff;
+         }
+         .icon-inventory { background-color: var(--primary-color); }
+         .icon-sales { background-color: var(--success-color); }
+         .icon-orders { background-color: var(--secondary-color); }
+         .icon-low-stock { background-color: var(--danger-color); }
+
+        .card-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: var(--heading-color);
+            margin-bottom: 5px;
+        }
+
+        .card-description {
+            font-size: 0.85em;
+            color: #6c757d; /* Muted text */
+        }
+
+         /* --- Data Tables --- */
+         .data-table-section {
+             background-color: var(--card-bg);
+             border-radius: var(--border-radius);
+             padding: 20px;
+             box-shadow: 0 2px 5px var(--shadow-color);
+             border: 1px solid var(--border-color);
+             margin-bottom: 30px;
+         }
+
+         .data-table-header {
+             display: flex;
+             justify-content: space-between;
+             align-items: center;
+             margin-bottom: 20px;
+         }
+
+         .data-table-header h3 {
+             margin: 0;
+         }
+
+         .table-actions button, .table-actions input {
+             margin-left: 10px;
+             padding: 8px 12px;
+             border-radius: var(--border-radius);
+             border: 1px solid var(--border-color);
+             font-size: 0.9em;
+         }
+         .table-actions button {
+             background-color: var(--primary-color);
+             color: white;
+             cursor: pointer;
+             border-color: var(--primary-color);
+         }
+          .table-actions button:hover {
+             background-color: var(--primary-color-hover);
+             border-color: var(--primary-color-hover);
+          }
+
+         .table-wrapper {
+             overflow-x: auto; /* Make table horizontally scrollable on small screens */
+         }
+
+         table.data-table {
+             width: 100%;
+             border-collapse: collapse;
+         }
+
+         table.data-table th,
+         table.data-table td {
+             padding: 12px 15px;
+             text-align: left;
+             border-bottom: 1px solid var(--border-color);
+             vertical-align: middle;
+         }
+
+         table.data-table th {
+             background-color: #f8f9fa; /* Light header background */
+             font-weight: 600;
+             font-size: 0.9em;
+             text-transform: uppercase;
+             letter-spacing: 0.5px;
+             color: var(--heading-color);
+         }
+
+         table.data-table tbody tr:hover {
+             background-color: #f1f3f5; /* Subtle hover effect */
+         }
+
+         .stock-level {
+             padding: 4px 8px;
+             border-radius: var(--border-radius);
+             font-size: 0.85em;
+             font-weight: 500;
+             text-align: center;
+             display: inline-block;
+             min-width: 60px;
+         }
+         .stock-ok { background-color: #d4edda; color: #155724; } /* Light Green */
+         .stock-low { background-color: #fff3cd; color: #856404; } /* Light Yellow */
+         .stock-out { background-color: #f8d7da; color: #721c24; } /* Light Red */
+
+         .item-actions a {
+             margin-right: 8px;
+             color: var(--text-color);
+             font-size: 1.1em;
+         }
+         .item-actions a:hover { color: var(--primary-color); }
+
+         /* --- Chart Placeholders --- */
+         .charts-section {
+             display: grid;
+             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+             gap: 20px;
+             margin-bottom: 30px;
+         }
+
+         .chart-container {
+             background-color: var(--card-bg);
+             border-radius: var(--border-radius);
+             padding: 20px;
+             box-shadow: 0 2px 5px var(--shadow-color);
+             border: 1px solid var(--border-color);
+             min-height: 300px; /* Give charts some height */
+             display: flex;
+             flex-direction: column;
+         }
+          .chart-container h3 { margin-bottom: 15px; }
+
+         .chart-placeholder {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            border: 1px dashed var(--border-color);
+            color: #adb5bd;
+            font-style: italic;
+            border-radius: var(--border-radius);
+         }
+
+        /* --- Responsive Adjustments --- */
+        @media (max-width: 992px) {
+            .dashboard-overview {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            :root {
+                 /* Adjust sidebar for smaller screens - basic hide text */
+                 /* A better approach often uses JS to toggle a class */
+                --sidebar-width: var(--sidebar-width-collapsed);
+            }
+            .sidebar-header h1 {
+                 opacity: 0; font-size: 0; padding: 0; height: 0; overflow: hidden;
+             }
+             .sidebar-nav li a span {
+                 opacity: 0; width: 0; overflow: hidden; margin-left: -10px; /* Hide text */
+             }
+             .sidebar-nav li a .icon {
+                margin-right: 0; /* Remove margin when text is hidden */
+                width: 100%; /* Allow icon to center */
+             }
+             .sidebar-nav li a {
+                 justify-content: center; /* Center icon */
+             }
+             .main-content {
+                margin-left: var(--sidebar-width-collapsed);
+             }
+
+            .main-header { padding: 0 15px; }
+            .content-area { padding: 15px; }
+            .dashboard-overview { grid-template-columns: 1fr; } /* Stack cards */
+            .charts-section { grid-template-columns: 1fr; } /* Stack charts */
+
+            .data-table-header { flex-direction: column; align-items: flex-start; }
+            .table-actions { margin-top: 10px; }
+             .table-actions input { width: 100%; margin-bottom: 5px; margin-left: 0; }
+             .table-actions button { width: 100%; margin-left: 0; }
+        }
+
+        @media (max-width: 576px) {
+            .user-profile span { display: none; } /* Hide username on very small screens */
+            .header-title { font-size: 1.1em;}
+        }
+
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>RestauDash</h1>
+                <!-- Or use an <img> tag for a logo -->
+                 <!-- <img src="logo.png" alt="Logo" style="max-height: 40px;"> -->
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="#" class="active"><span class="icon">[🏠]</span> <span>Overview</span></a></li>
+                    <li><a href="#"><span class="icon">[📦]</span> <span>Inventory</span></a></li>
+                    <li><a href="#"><span class="icon">[🛒]</span> <span>Orders</span></a></li>
+                    <li><a href="#"><span class="icon">[📈]</span> <span>Sales Reports</span></a></li>
+                    <li><a href="#"><span class="icon">[👥]</span> <span>Suppliers</span></a></li>
+                    <li><a href="#"><span class="icon">[⚙️]</span> <span>Settings</span></a></li>
+                </ul>
+            </nav>
+            <!-- Optional: Sidebar Footer/User Info -->
+             <!-- <div class="sidebar-footer"> User Info Here </div> -->
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-title">Dashboard Overview</div>
+                <div class="user-profile">
+                    <span>John Doe</span>
+                    <div class="avatar" title="User Menu">[JD]</div>
+                    <!-- Simple placeholder, dropdown would need JS -->
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <main class="content-area">
+                <!-- Overview Cards -->
+                <section class="dashboard-overview">
+                    <div class="card">
+                        <div class="card-header">
+                             <div class="card-title">Total Inventory Value</div>
+                             <div class="card-icon icon-inventory">[💰]</div>
+                        </div>
+                        <div class="card-value">$12,450.80</div>
+                        <div class="card-description">Based on current stock</div>
+                    </div>
+                    <div class="card">
+                         <div class="card-header">
+                            <div class="card-title">Today's Sales</div>
+                            <div class="card-icon icon-sales">[💲]</div>
+                        </div>
+                        <div class="card-value">$1,875.50</div>
+                        <div class="card-description">Gross revenue today</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Pending Orders</div>
+                             <div class="card-icon icon-orders">[📋]</div>
+                        </div>
+                        <div class="card-value">15</div>
+                        <div class="card-description">Awaiting fulfillment</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Low Stock Items</div>
+                             <div class="card-icon icon-low-stock">[⚠️]</div>
+                        </div>
+                        <div class="card-value">8</div>
+                        <div class="card-description">Items needing reorder</div>
+                    </div>
+                </section>
+
+                <!-- Inventory Table Section -->
+                <section class="data-table-section">
+                    <div class="data-table-header">
+                         <h3>Current Inventory</h3>
+                         <div class="table-actions">
+                            <input type="search" placeholder="Search items...">
+                            <button>+ Add Item</button>
+                         </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Item Name</th>
+                                    <th>Category</th>
+                                    <th>Supplier</th>
+                                    <th>Stock Qty</th>
+                                    <th>Unit Cost</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Tomatoes (Roma)</td>
+                                    <td>Produce</td>
+                                    <td>Fresh Farms Inc.</td>
+                                    <td>25 kg</td>
+                                    <td>$2.50/kg</td>
+                                    <td><span class="stock-level stock-ok">In Stock</span></td>
+                                    <td class="item-actions">
+                                        <a href="#" title="Edit">[✏️]</a>
+                                        <a href="#" title="View Details">[👁️]</a>
+                                        <a href="#" title="Delete">[🗑️]</a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Chicken Breast</td>
+                                    <td>Meat</td>
+                                    <td>Poultry Providers</td>
+                                    <td>8 kg</td>
+                                    <td>$8.00/kg</td>
+                                    <td><span class="stock-level stock-low">Low Stock</span></td>
+                                     <td class="item-actions">
+                                        <a href="#" title="Edit">[✏️]</a>
+                                        <a href="#" title="View Details">[👁️]</a>
+                                        <a href="#" title="Delete">[🗑️]</a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Flour (All Purpose)</td>
+                                    <td>Dry Goods</td>
+                                    <td>Bulk Supply Co.</td>
+                                    <td>50 kg</td>
+                                    <td>$1.20/kg</td>
+                                    <td><span class="stock-level stock-ok">In Stock</span></td>
+                                     <td class="item-actions">
+                                        <a href="#" title="Edit">[✏️]</a>
+                                        <a href="#" title="View Details">[👁️]</a>
+                                        <a href="#" title="Delete">[🗑️]</a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Olive Oil (Extra Virgin)</td>
+                                    <td>Pantry</td>
+                                    <td>Gourmet Imports</td>
+                                    <td>0 L</td>
+                                    <td>$15.00/L</td>
+                                    <td><span class="stock-level stock-out">Out of Stock</span></td>
+                                     <td class="item-actions">
+                                        <a href="#" title="Edit">[✏️]</a>
+                                        <a href="#" title="View Details">[👁️]</a>
+                                        <a href="#" title="Delete">[🗑️]</a>
+                                    </td>
+                                </tr>
+                                <!-- Add more dummy data rows as needed -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                 <!-- Charts Section -->
+                <section class="charts-section">
+                    <div class="chart-container">
+                        <h3>Sales Trend (Last 30 Days)</h3>
+                        <div class="chart-placeholder">
+                            [ Chart Area - Requires JavaScript Charting Library (e.g., Chart.js) ]
+                        </div>
+                    </div>
+                     <div class="chart-container">
+                        <h3>Inventory Breakdown by Category</h3>
+                        <div class="chart-placeholder">
+                            [ Pie/Doughnut Chart Area - Requires JavaScript ]
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Add more sections as needed (e.g., Recent Orders, Supplier List) -->
+
+            </main>
+        </div>
+    </div>
+
+    <!-- No external JS needed for this static UI representation -->
+    <!-- For real functionality (charts, interactions, data fetching), you'd add <script> tags here -->
+</body>
+</html>
